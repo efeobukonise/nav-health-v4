@@ -1,0 +1,4 @@
+# Netlify hosts only the web page. The Java server must run elsewhere (e.g. Render) —
+# put its address in src/main/resources/static/config.js.
+[build]
+  publish = "src/main/resources/static"

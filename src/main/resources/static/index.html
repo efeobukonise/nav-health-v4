@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nav Health: find health care near any place in the world</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="sos"><div class="wrap">
+  <span id="sosText"><b>Medical emergency?</b> Call your local emergency number.</span>
+  <span id="sosNums"></span>
+</div></div>
+
+<header class="top"><div class="wrap">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#0F5C55"/><path d="M10 26c4-9 10-14 18-14" stroke="#F6F3EC" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M23 9.5l5.2 2.6-2.4 5.3" stroke="#F6F3EC" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="26" r="3" fill="#E2553F"/></svg>
+    <div><h1>Nav Health</h1><small>Find health care near any place in the world</small></div>
+  </div>
+</div></header>
+
+<main><div class="wrap">
+<div class="offline" id="srvOff"><b>Can't reach the Nav Health server.</b> The Java server must be running, and if this page is hosted on Netlify, its address must be set in config.js. Then reload this page.</div>
+
+<!-- ================= FIND ================= -->
+<section class="view on" id="v-find">
+  <div class="lede">
+    <div>
+      <h2>Find the right facility</h2>
+      <p>Search any town, city or address in the world, or use your current location. Distances are straight-line estimates, so always call ahead to confirm opening hours and services.</p>
+    </div>
+    <button class="btn ghost" id="openAdd">+ Add a facility</button>
+  </div>
+
+  <div class="card">
+    <div class="locbar">
+      <div class="field" style="flex:1;min-width:240px;position:relative">
+        <label for="placeQ">Where are you?</label>
+        <form id="placeForm" style="display:flex;gap:8px">
+          <input id="placeQ" type="text" placeholder="Town, city or address — e.g. Nairobi, Camden London, Ikeja" autocomplete="off">
+          <button class="btn" type="submit" id="placeBtn">Search</button>
+        </form>
+        <div class="placelist" id="placeList"></div>
+      </div>
+      <button class="btn ghost" id="nearMe" type="button">◎ Use my location</button>
+      <div class="field" style="width:130px">
+        <label for="radius">Within</label>
+        <select id="radius"></select>
+      </div>
+    </div>
+    <div class="curloc" id="curLoc"></div>
+    <div class="controls">
+      <div class="field" style="grid-column:1/-1">
+        <label for="q">Filter results</label>
+        <input id="q" type="search" placeholder="Name or service — e.g. maternity, dialysis, children">
+      </div>
+      <div class="chips" id="typeChips"></div>
+      <div class="chips">
+        <button class="chip toggle" id="f24">24-hour emergency</button>
+        <button class="chip" data-own="all" id="ownAll">Public &amp; private</button>
+        <button class="chip" data-own="Public">Public only</button>
+        <button class="chip" data-own="Private">Private only</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="findgrid">
+    <div>
+      <div class="small muted" id="count" style="margin:0 2px 8px"></div>
+      <div class="results" id="results"></div>
+    </div>
+    <aside class="side">
+      <div class="card">
+        <svg id="map" viewBox="0 0 360 300" role="img" aria-label="Relative positions of matching facilities"></svg>
+        <div class="pad small muted" style="padding-top:8px">Schematic view: dots show where matching facilities sit around your search point (●). Tap a dot to jump to it.</div>
+      </div>
+      <div class="card pad">
+        <h3 style="font-size:17px;margin-bottom:6px">Missing a place?</h3>
+        <p class="small muted" style="margin:0 0 10px">Facility data comes from OpenStreetMap, which is more complete in some countries than others. Check a live map, then add missing places here so others can find them.</p>
+        <a class="btn sm" id="gmGo" href="https://www.google.com/maps/search/hospital" target="_blank" rel="noopener">Open hospitals near here in Google Maps ↗</a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<footer>
+  <b>About the data:</b> facility data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, plus a checked starting list for Lagos and places added by users. Details may be incomplete or out of date, and positions may be approximate. Confirm services, hours and costs directly with the facility. Community-added facilities come from other users and aren't verified. Emergency numbers come from public lists. If you're unsure, check your local number. In an emergency, go to the nearest hospital with emergency services.
+</footer>
+
+</div></main>
+
+<!-- add facility modal -->
+<div class="modal" id="addModal">
+  <div class="card pad">
+    <h3 style="font-size:20px;margin-bottom:4px">Add a facility</h3>
+    <p class="small muted" style="margin:0 0 14px">Help others find care. Your addition is marked "Community added".</p>
+    <div class="formgrid">
+      <div class="field full"><label>Name</label><input type="text" id="aName" maxlength="120"></div>
+      <div class="field"><label>Type</label><select id="aType"></select></div>
+      <div class="field"><label>Ownership</label><select id="aOwn"><option>Public</option><option>Private</option><option>Faith-based / NGO</option></select></div>
+      <div class="field full"><label>Street address or landmark</label><input type="text" id="aAddr" maxlength="160"></div>
+      <p class="tiny muted full" style="margin:0" id="aWhere"></p>
+      <div class="field full"><label>Services (comma-separated)</label><input type="text" id="aSvc" maxlength="240" placeholder="e.g. antenatal, lab tests, pharmacy, immunisation"></div>
+      <label class="check full small" style="padding:0"><input type="checkbox" id="a24"> Has a 24-hour emergency unit</label>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+      <button class="btn ghost" id="aCancel">Cancel</button>
+      <button class="btn" id="aSave">Add facility</button>
+    </div>
+    <div class="tiny muted" id="aState" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# One-click setup for Render (render.com): New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: nav-health
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/meta
+    envVars:
+      - key: NAV_CONTACT
+        sync: false   # your email or website; OpenStreetMap's usage policy requires apps to identify themselves
