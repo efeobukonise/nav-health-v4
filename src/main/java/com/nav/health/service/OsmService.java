@@ -256,8 +256,9 @@ public final class OsmService {
 
     /** Backup Overpass servers, tried in order if the main one can't be reached. */
     private static final List<String> OVERPASS_BACKUPS = List.of(
-            "https://overpass.private.coffee/api/interpreter",
-            "https://overpass.kumi.systems/api/interpreter");
+            "https://overpass.kumi.systems/api/interpreter",
+            "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter");
 
     private String post(String url, String form) {
         List<String> urls = new ArrayList<>(List.of(url));
@@ -265,9 +266,12 @@ public final class OsmService {
         OsmUnavailable last = null;
         for (String u : urls) {
             try {
-                return send(HttpRequest.newBuilder(URI.create(u))
+                String body = send(HttpRequest.newBuilder(URI.create(u))
                         .header("Content-Type", "application/x-www-form-urlencoded")
                         .POST(HttpRequest.BodyPublishers.ofString(form)));
+                if (body.trim().startsWith("{")) return body;
+                String start = body.trim();
+                throw new OsmUnavailable("Unexpected reply: " + start.substring(0, Math.min(120, start.length())).replaceAll("\\s+", " "));
             } catch (OsmUnavailable e) {
                 System.err.println("Overpass server " + u + " failed: " + e.getMessage());
                 last = e;
