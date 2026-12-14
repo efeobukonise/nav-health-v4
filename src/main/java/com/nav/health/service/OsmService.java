@@ -53,7 +53,7 @@ public final class OsmService {
     private final String overpassUrl;
     private final String userAgent;
     private final int overpassDailyLimit;
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10))
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).version(HttpClient.Version.HTTP_1_1)
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
     private final Map<String, CacheEntry<List<Place>>> placeCache = lru(500);
@@ -254,10 +254,26 @@ public final class OsmService {
         return send(HttpRequest.newBuilder(URI.create(url)).GET());
     }
 
+    /** Backup Overpass servers, tried in order if the main one can't be reached. */
+    private static final List<String> OVERPASS_BACKUPS = List.of(
+            "https://overpass.private.coffee/api/interpreter",
+            "https://overpass.kumi.systems/api/interpreter");
+
     private String post(String url, String form) {
-        return send(HttpRequest.newBuilder(URI.create(url))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form)));
+        List<String> urls = new ArrayList<>(List.of(url));
+        if (url.contains("overpass-api.de")) urls.addAll(OVERPASS_BACKUPS);
+        OsmUnavailable last = null;
+        for (String u : urls) {
+            try {
+                return send(HttpRequest.newBuilder(URI.create(u))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .POST(HttpRequest.BodyPublishers.ofString(form)));
+            } catch (OsmUnavailable e) {
+                System.err.println("Overpass server " + u + " failed: " + e.getMessage());
+                last = e;
+            }
+        }
+        throw last;
     }
 
     private String send(HttpRequest.Builder b) {
@@ -273,6 +289,7 @@ public final class OsmService {
             Thread.currentThread().interrupt();
             throw new OsmUnavailable("Request interrupted.");
         } catch (Exception e) {
+            System.err.println("Map service request failed: " + e);
             throw new OsmUnavailable("Couldn't reach the map service.");
         }
     }
